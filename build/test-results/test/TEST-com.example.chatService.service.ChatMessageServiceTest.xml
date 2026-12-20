@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.chatService.service.ChatMessageServiceTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-20T05:01:43.985Z" hostname="austin-750XGK" time="0.136">
+  <properties/>
+  <testcase name="notifiesBannedSenderWithRetryDelayAndDoesNotPublish()" classname="com.example.chatService.service.ChatMessageServiceTest" time="0.123"/>
+  <testcase name="dropsMessageWhenRoomRateLimitIsExceeded()" classname="com.example.chatService.service.ChatMessageServiceTest" time="0.003"/>
+  <testcase name="publishesValidatedMessageWithAuthenticatedSenderAndTimestamp()" classname="com.example.chatService.service.ChatMessageServiceTest" time="0.009"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

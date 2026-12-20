@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.chatService.kafka.DMOutboxProcessorTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-20T05:01:43.431Z" hostname="austin-750XGK" time="0.247">
+  <properties/>
+  <testcase name="failedKafkaAcknowledgementReturnsEntryToRetryableState()" classname="com.example.chatService.kafka.DMOutboxProcessorTest" time="0.231"/>
+  <testcase name="sendsTheStoredPayloadAndReleasesTheClaimAfterAcknowledgement()" classname="com.example.chatService.kafka.DMOutboxProcessorTest" time="0.013"/>
+  <testcase name="skipsKafkaWhenNoEntriesAreClaimed()" classname="com.example.chatService.kafka.DMOutboxProcessorTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

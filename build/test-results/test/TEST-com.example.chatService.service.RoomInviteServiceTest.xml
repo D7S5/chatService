@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.chatService.service.RoomInviteServiceTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-20T05:01:44.434Z" hostname="austin-750XGK" time="0.133">
+  <properties/>
+  <testcase name="missingInviteReturnsGoneWhenResolvingRoom()" classname="com.example.chatService.service.RoomInviteServiceTest" time="0.119"/>
+  <testcase name="validInviteJoinsPrivateRoom()" classname="com.example.chatService.service.RoomInviteServiceTest" time="0.005"/>
+  <testcase name="rejectsInviteGenerationWithoutRoomPrivileges()" classname="com.example.chatService.service.RoomInviteServiceTest" time="0.003"/>
+  <testcase name="ownerOrAdminCanGenerateInviteThatExpiresAfterTenMinutes()" classname="com.example.chatService.service.RoomInviteServiceTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

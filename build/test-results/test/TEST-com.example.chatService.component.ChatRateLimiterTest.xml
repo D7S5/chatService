@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.chatService.component.ChatRateLimiterTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-20T05:01:42.281Z" hostname="austin-750XGK" time="0.156">
+  <properties/>
+  <testcase name="allowRoomRejectsAfterRoomLimit()" classname="com.example.chatService.component.ChatRateLimiterTest" time="0.121"/>
+  <testcase name="allowOrBanRejectsAlreadyBannedUserWithoutIncrementingRate()" classname="com.example.chatService.component.ChatRateLimiterTest" time="0.007"/>
+  <testcase name="allowRoomAllowsUpToRoomLimit()" classname="com.example.chatService.component.ChatRateLimiterTest" time="0.002"/>
+  <testcase name="allowOrBanSetsOneSecondWindowOnFirstMessage()" classname="com.example.chatService.component.ChatRateLimiterTest" time="0.015"/>
+  <testcase name="allowOrBanBansUserAfterLimitIsExceeded()" classname="com.example.chatService.component.ChatRateLimiterTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
