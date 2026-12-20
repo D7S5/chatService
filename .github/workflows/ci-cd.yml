@@ -1,0 +1,132 @@
+name: Spring Boot CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test_build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'  # 프로젝트와 EC2의 Java 버전에 맞추세요.
+          cache: gradle
+
+      - name: Gradle 테스트
+        env:
+          SPRING_PROFILES_ACTIVE: test
+        run: |
+          chmod +x gradlew
+          ./gradlew clean test --no-daemon --no-build-cache
+
+      # 단일 모듈의 Gradle 기본 JUnit XML 기준. 전부 건너뛴 경우도 배포하지 않습니다.
+      - name: 테스트 실행 건수와 실패 여부 확인
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          passed = 0
+          for report in Path("build/test-results/test").glob("TEST-*.xml"):
+              for case in ET.parse(report).iter("testcase"):
+                  if case.find("failure") is not None or case.find("error") is not None:
+                      raise SystemExit("실패한 테스트가 있습니다.")
+                  if case.find("skipped") is None:
+                      passed += 1
+          if not passed:
+              raise SystemExit("실행된 테스트가 없습니다. JUnit 설정과 XML 경로를 확인하세요.")
+          print(f"통과한 테스트 {passed}건")
+          PY
+
+      - name: 실행 가능한 JAR 생성
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew bootJar --no-daemon
+          shopt -s nullglob
+          jars=()
+          for file in build/libs/*.jar; do
+            [[ "$file" == *-plain.jar ]] || jars+=("$file")
+          done
+          if [[ ${#jars[@]} -ne 1 ]]; then
+            echo "build/libs에서 실행할 JAR 하나를 찾을 수 없습니다."
+            exit 1
+          fi
+          cp "${jars[0]}" app.jar
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push'
+        with:
+          name: spring-boot-jar
+          path: app.jar
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: test_build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest  # 고정 IP 러너를 쓰면 이 줄을 해당 러너 라벨로 변경하세요.
+    timeout-minutes: 10
+    concurrency:
+      group: ec2-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: spring-boot-jar
+
+      - name: 현재 main 커밋 확인
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [ "$latest" = "$GITHUB_SHA" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "main에 새 커밋이 있어 이전 커밋의 배포를 건너뜁니다."
+          fi
+
+      - name: EC2에 JAR 전송 및 서비스 재시작
+        if: steps.current.outputs.deploy == 'true'
+        shell: bash
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_HOST_KEY: ${{ secrets.EC2_HOST_KEY }}
+          EC2_USER: ubuntu
+        run: |
+          set -euo pipefail
+          : "${EC2_HOST:?EC2_HOST 누락}" "${EC2_SSH_KEY:?EC2_SSH_KEY 누락}" "${EC2_HOST_KEY:?EC2_HOST_KEY 누락}"
+          test -s app.jar
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$EC2_SSH_KEY" | tr -d '\r' > "$dir/key"
+          printf '%s %s\n' "$EC2_HOST" "$EC2_HOST_KEY" > "$dir/known_hosts"
+          unset EC2_SSH_KEY
+          opts=(-i "$dir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15
+                -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$dir/known_hosts")
+          target="$EC2_USER@$EC2_HOST"
+          # 완전히 전송된 파일만 교체합니다. 서비스는 사용자 홈의 app.jar를 실행해야 합니다.
+          scp "${opts[@]}" app.jar "$target:app.jar.new"
+          ssh "${opts[@]}" "$target" 'bash -se' <<'REMOTE'
+          cd "$HOME"
+          test -s app.jar.new
+          mv -f app.jar.new app.jar
+          sudo -n systemctl restart spring-app.service
+          systemctl is-active --quiet spring-app.service
+          REMOTE
